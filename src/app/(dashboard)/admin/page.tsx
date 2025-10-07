@@ -15,16 +15,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { auctions as initialAuctions, categories, players, teams as initialTeams } from "@/lib/mock-data";
+import { auctions as initialAuctions, categories, players as initialPlayers, teams as initialTeams } from "@/lib/mock-data";
 import { PlusCircle, Download, Upload } from "lucide-react";
 import Image from "next/image";
-import type { Auction, Team } from "@/lib/types";
+import type { Auction, Player, Team } from "@/lib/types";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminPage() {
   const [auctions, setAuctions] = useState<Auction[]>(initialAuctions);
   const [newAuction, setNewAuction] = useState<{name: string, startTime: string}>({ name: "", startTime: "" });
   const [teams, setTeams] = useState<Team[]>(initialTeams);
   const [newTeam, setNewTeam] = useState({ name: "", owner: "", budget: "" });
+  const [players, setPlayers] = useState<Player[]>(initialPlayers);
+  const [newPlayer, setNewPlayer] = useState({ name: "", category: "" as Player['category'], basePrice: "" });
+  const { toast } = useToast();
 
   const handleCreateAuction = () => {
     if (!newAuction.name || !newAuction.startTime) return;
@@ -36,7 +41,6 @@ export default function AdminPage() {
     };
     setAuctions([...auctions, newAuctionData]);
     setNewAuction({ name: "", startTime: "" });
-    // Here you would typically close the dialog, which happens automatically if it's a form submission within the dialog
   };
 
   const handleAddTeam = () => {
@@ -52,6 +56,32 @@ export default function AdminPage() {
     };
     setTeams([...teams, newTeamData]);
     setNewTeam({ name: "", owner: "", budget: "" });
+  };
+
+  const handleAddPlayer = () => {
+    if (!newPlayer.name || !newPlayer.category || !newPlayer.basePrice) {
+        toast({
+            variant: "destructive",
+            title: "Missing Information",
+            description: "Please fill out all player details.",
+        });
+        return;
+    }
+    const newPlayerData: Player = {
+        id: `P${Date.now()}`,
+        name: newPlayer.name,
+        category: newPlayer.category,
+        basePrice: Number(newPlayer.basePrice),
+        imageUrl: `https://picsum.photos/seed/p${Date.now()}/400/400`,
+        status: 'available',
+        stats: { matches: 0, runs: 0, wickets: 0 }, // Default stats
+    };
+    setPlayers([newPlayerData, ...players]);
+    setNewPlayer({ name: "", category: "Batsman", basePrice: "" });
+    toast({
+        title: "Player Added",
+        description: `${newPlayerData.name} has been added to the player pool.`,
+    });
   };
 
   return (
@@ -213,8 +243,55 @@ export default function AdminPage() {
               <CardTitle>Player Management</CardTitle>
               <CardDescription>Add, import, and manage players.</CardDescription>
               <div className="absolute right-6 top-6 flex gap-2">
-                <Button variant="outline"><Upload /> Import CSV</Button>
-                <Button><PlusCircle /> Add Player</Button>
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline"><Upload /> Import CSV</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Import Players via CSV</DialogTitle>
+                            <DialogDescription>
+                                This feature is coming soon. You'll be able to upload a CSV file to bulk-add players.
+                            </DialogDescription>
+                        </DialogHeader>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button><PlusCircle /> Add Player</Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Add New Player</DialogTitle>
+                        <DialogDescription>Fill in the details for the new player.</DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="player-name" className="text-right">Name</Label>
+                            <Input id="player-name" value={newPlayer.name} onChange={(e) => setNewPlayer({...newPlayer, name: e.target.value})} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="player-category" className="text-right">Category</Label>
+                            <Select onValueChange={(value: Player['category']) => setNewPlayer({...newPlayer, category: value})}>
+                                <SelectTrigger className="col-span-3">
+                                    <SelectValue placeholder="Select a category" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {categories.map(c => <SelectItem key={c.id} value={c.name as any}>{c.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="player-basePrice" className="text-right">Base Price</Label>
+                            <Input id="player-basePrice" type="number" value={newPlayer.basePrice} onChange={(e) => setNewPlayer({...newPlayer, basePrice: e.target.value})} className="col-span-3" />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button onClick={handleAddPlayer}>Add Player</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
               </div>
             </CardHeader>
             <CardContent>
