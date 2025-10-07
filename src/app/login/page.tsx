@@ -1,4 +1,8 @@
+
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { HhplLogo } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +17,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (emailRef.current) {
+      emailRef.current.value = "test@example.com";
+    }
+    if (passwordRef.current) {
+      passwordRef.current.value = "password";
+    }
+  }, []);
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background">
       <div className="mb-8 flex items-center gap-4 text-2xl font-bold text-primary">
@@ -29,11 +45,11 @@ export default function LoginPage() {
         <CardContent className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="m@example.com" required defaultValue="test@example.com" />
+            <Input ref={emailRef} id="email" type="email" placeholder="m@example.com" required />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="password">Password</Label>
-            <Input id="password" type="password" required defaultValue="password" />
+            <Input ref={passwordRef} id="password" type="password" required />
           </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-2">
