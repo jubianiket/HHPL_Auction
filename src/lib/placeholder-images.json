@@ -1,3 +1,88 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "player1",
+      "description": "A cricket batsman playing a shot.",
+      "imageUrl": "https://picsum.photos/seed/p1/400/400",
+      "imageHint": "cricket batsman"
+    },
+    {
+      "id": "player2",
+      "description": "A cricket bowler in action.",
+      "imageUrl": "https://picsum.photos/seed/p2/400/400",
+      "imageHint": "cricket bowler"
+    },
+    {
+      "id": "player3",
+      "description": "A cricket fielder diving for a catch.",
+      "imageUrl": "https://picsum.photos/seed/p3/400/400",
+      "imageHint": "cricket fielder"
+    },
+    {
+      "id": "player4",
+      "description": "A wicketkeeper behind the stumps.",
+      "imageUrl": "https://picsum.photos/seed/p4/400/400",
+      "imageHint": "cricket wicketkeeper"
+    },
+    {
+      "id": "player5",
+      "description": "A cricket all-rounder celebrating.",
+      "imageUrl": "https://picsum.photos/seed/p5/400/400",
+      "imageHint": "cricket celebration"
+    },
+    {
+      "id": "player6",
+      "description": "A cricket batsman hitting a six.",
+      "imageUrl": "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxjcmlja2V0JTIwc3RhZGl1bXxlbnwwfHx8fDE3NTk3NjEyMTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "cricket stadium"
+    },
+    {
+      "id": "player7",
+      "description": "A fast bowler running in.",
+      "imageUrl": "https://picsum.photos/seed/p7/400/400",
+      "imageHint": "cricket action"
+    },
+    {
+      "id": "player8",
+      "description": "A spin bowler delivering the ball.",
+      "imageUrl": "https://picsum.photos/seed/p8/400/400",
+      "imageHint": "cricket spin"
+    },
+    {
+      "id": "team-logo1",
+      "description": "Abstract logo with sharp geometric shapes in red and gold.",
+      "imageUrl": "https://images.unsplash.com/photo-1748326650737-33500fdfda30?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGxvZ298ZW58MHx8fHwxNzU5NzcwOTg5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract logo"
+    },
+    {
+      "id": "team-logo2",
+      "description": "Minimalist logo with a stylized cricket bat and ball.",
+      "imageUrl": "https://picsum.photos/seed/t2/100/100",
+      "imageHint": "minimalist logo"
+    },
+    {
+      "id": "team-logo3",
+      "description": "Bold logo with a lion mascot.",
+      "imageUrl": "https://images.unsplash.com/photo-1727804606909-108661bf0736?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxsaW9uJTIwbWFzY290fGVufDB8fHx8MTc1OTc0NjgxM3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "lion mascot"
+    },
+    {
+      "id": "team-logo4",
+      "description": "Dynamic logo with swoosh elements.",
+      "imageUrl": "https://images.unsplash.com/photo-1755409021688-984aa7002a2b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxzd29vc2glMjBsb2dvfGVufDB8fHx8MTc1OTc3NjAwN3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "swoosh logo"
+    },
+    {
+      "id": "team-logo5",
+      "description": "Elegant logo with a shield crest.",
+      "imageUrl": "https://images.unsplash.com/photo-1734562379606-597ecdb9fea5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxzaGllbGQlMjBsb2dvfGVufDB8fHx8MTc1OTc0MzE0OHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "shield logo"
+    },
+    {
+      "id": "team-logo6",
+      "description": "Modern logo with a phoenix icon.",
+      "imageUrl": "https://picsum.photos/seed/t6/100/100",
+      "imageHint": "phoenix icon"
+    }
+  ]
 }
