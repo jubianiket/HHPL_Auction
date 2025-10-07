@@ -15,12 +15,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { auctions as initialAuctions, categories, players as initialPlayers, teams as initialTeams } from "@/lib/mock-data";
+import { auctions as initialAuctions, categories as initialCategories, players as initialPlayers, teams as initialTeams } from "@/lib/mock-data";
 import { PlusCircle, Download, Upload } from "lucide-react";
 import Image from "next/image";
-import type { Auction, Player, Team } from "@/lib/types";
+import type { Auction, Player, Team, Category } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function AdminPage() {
   const [auctions, setAuctions] = useState<Auction[]>(initialAuctions);
@@ -31,6 +32,9 @@ export default function AdminPage() {
   const [players, setPlayers] = useState<Player[]>(initialPlayers);
   const [newPlayer, setNewPlayer] = useState({ name: "", category: "" as Player['category'], basePrice: "" });
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [newCategory, setNewCategory] = useState({ name: "", minIncrement: "", description: "" });
   const { toast } = useToast();
 
   const handleCreateAuction = () => {
@@ -105,6 +109,33 @@ export default function AdminPage() {
         description: `${editingPlayer.name} has been updated.`,
     });
   };
+
+  const handleAddCategory = () => {
+    if (!newCategory.name || !newCategory.minIncrement || !newCategory.description) return;
+    const newCategoryData: Category = {
+        id: `C${Date.now()}`,
+        name: newCategory.name,
+        minIncrement: Number(newCategory.minIncrement),
+        description: newCategory.description,
+    };
+    setCategories([...categories, newCategoryData]);
+    setNewCategory({ name: "", minIncrement: "", description: "" });
+    toast({
+        title: "Category Added",
+        description: `${newCategoryData.name} has been added.`,
+    });
+  };
+
+  const handleUpdateCategory = () => {
+    if (!editingCategory) return;
+    setCategories(categories.map(c => c.id === editingCategory.id ? editingCategory : c));
+    setEditingCategory(null);
+    toast({
+        title: "Category Updated",
+        description: `${editingCategory.name} has been updated.`,
+    });
+  };
+
 
   return (
     <div className="container mx-auto">
@@ -437,10 +468,39 @@ export default function AdminPage() {
             <CardHeader>
               <CardTitle>Category Management</CardTitle>
               <CardDescription>Define player categories and bidding rules.</CardDescription>
-              <Button className="absolute right-6 top-6">
-                <PlusCircle />
-                Add Category
-              </Button>
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button className="absolute right-6 top-6">
+                            <PlusCircle />
+                            Add Category
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Add New Category</DialogTitle>
+                            <DialogDescription>
+                                Fill in the details for the new category.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="category-name" className="text-right">Name</Label>
+                                <Input id="category-name" value={newCategory.name} onChange={(e) => setNewCategory({...newCategory, name: e.target.value})} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="category-min-increment" className="text-right">Min. Increment</Label>
+                                <Input id="category-min-increment" type="number" value={newCategory.minIncrement} onChange={(e) => setNewCategory({...newCategory, minIncrement: e.target.value})} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="category-description" className="text-right">Description</Label>
+                                <Textarea id="category-description" value={newCategory.description} onChange={(e) => setNewCategory({...newCategory, description: e.target.value})} className="col-span-3" />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button onClick={handleAddCategory}>Add Category</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </CardHeader>
             <CardContent>
               <Table>
@@ -459,7 +519,39 @@ export default function AdminPage() {
                       <TableCell>₹{category.minIncrement.toLocaleString()}</TableCell>
                       <TableCell>{category.description}</TableCell>
                       <TableCell>
-                        <Button variant="outline" size="sm">Edit</Button>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" onClick={() => setEditingCategory(category)}>Edit</Button>
+                            </DialogTrigger>
+                            {editingCategory && editingCategory.id === category.id && (
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>Edit Category</DialogTitle>
+                                        <DialogDescription>
+                                            Update the details for {editingCategory.name}.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="grid gap-4 py-4">
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="edit-category-name" className="text-right">Name</Label>
+                                            <Input id="edit-category-name" value={editingCategory.name} onChange={(e) => setEditingCategory({...editingCategory, name: e.target.value})} className="col-span-3" />
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="edit-category-min-increment" className="text-right">Min. Increment</Label>
+                                            <Input id="edit-category-min-increment" type="number" value={editingCategory.minIncrement} onChange={(e) => setEditingCategory({...editingCategory, minIncrement: Number(e.target.value)})} className="col-span-3" />
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="edit-category-description" className="text-right">Description</Label>
+                                            <Textarea id="edit-category-description" value={editingCategory.description} onChange={(e) => setEditingCategory({...editingCategory, description: e.target.value})} className="col-span-3" />
+                                        </div>
+                                    </div>
+                                    <DialogFooter>
+                                        <Button variant="outline" onClick={() => setEditingCategory(null)}>Cancel</Button>
+                                        <Button onClick={handleUpdateCategory}>Save Changes</Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            )}
+                        </Dialog>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -472,3 +564,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
