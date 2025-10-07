@@ -10,22 +10,22 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { players, teams, bids as initialBids } from "@/lib/mock-data";
+import { players, teams, bids as initialBids, categories } from "@/lib/mock-data";
 import type { Bid, Player, Team } from "@/lib/types";
 import { AlertTriangle, Clock, Gavel } from "lucide-react";
 
 const currentAuctionPlayer = players[0];
 const myTeam = teams[1];
 const highestBid = initialBids[initialBids.length - 1];
-const BID_INCREMENT = 10000;
 
 export default function BidderPage() {
   const [bids, setBids] = useState<Bid[]>(initialBids);
   const [currentHighestBid, setCurrentHighestBid] = useState<Bid>(highestBid);
   const [team, setTeam] = useState<Team>(myTeam);
   const [timeLeft, setTimeLeft] = useState(30);
-  const [customBid, setCustomBid] = useState("");
   const { toast } = useToast();
+
+  const bidIncrement = categories.find(c => c.name === currentAuctionPlayer.category)?.minIncrement ?? 10000;
 
   useEffect(() => {
     if (timeLeft === 0) return;
@@ -65,7 +65,7 @@ export default function BidderPage() {
       bidHistory: bids,
       currentBid: amount,
       teamBudget: team.budget - team.totalSpent,
-      minIncrement: 10000,
+      minIncrement: bidIncrement,
     };
 
     const fraudResult = await checkForFraud(fraudCheckInput);
@@ -85,7 +85,6 @@ export default function BidderPage() {
     const newBids = [...bids, newBid];
     setBids(newBids);
     setCurrentHighestBid(newBid);
-    setCustomBid("");
   };
 
   const timerColor = timeLeft <= 10 ? "text-destructive" : timeLeft <= 20 ? "text-yellow-500" : "text-green-500";
@@ -122,8 +121,8 @@ export default function BidderPage() {
                         <CardTitle className="text-lg text-accent">Place Your Bid</CardTitle>
                     </CardHeader>
                     <CardContent className="p-4">
-                        <Button className="w-full" onClick={() => handlePlaceBid(currentHighestBid.amount + BID_INCREMENT)}>
-                           <Gavel /> Bid (+₹{BID_INCREMENT.toLocaleString()})
+                        <Button className="w-full" onClick={() => handlePlaceBid(currentHighestBid.amount + bidIncrement)}>
+                           <Gavel /> Bid
                        </Button>
                     </CardContent>
                   </Card>
@@ -181,4 +180,3 @@ export default function BidderPage() {
     </div>
   );
 }
-
