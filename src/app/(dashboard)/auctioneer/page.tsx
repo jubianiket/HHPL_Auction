@@ -1,15 +1,14 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { getAISuggestion } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { players, bids as initialBids } from "@/lib/mock-data";
 import type { Bid, Player } from "@/lib/types";
-import { AlertCircle, BrainCircuit, CheckCircle, Clock, Gavel, Pause, Play, Redo, SkipForward, XCircle } from "lucide-react";
+import { CheckCircle, Clock, Gavel, Pause, Play, Redo, SkipForward, XCircle } from "lucide-react";
 
 const currentAuctionPlayer = players[0];
 const highestBid = initialBids[initialBids.length - 1];
@@ -19,8 +18,6 @@ export default function AuctioneerPage() {
   const [currentHighestBid, setCurrentHighestBid] = useState<Bid>(highestBid);
   const [timeLeft, setTimeLeft] = useState(30);
   const [auctionStatus, setAuctionStatus] = useState<"running" | "paused" | "ended">("running");
-  const [aiSuggestion, setAiSuggestion] = useState<{ suggestedIncrement: number; reason: string } | null>(null);
-  const [isSuggestionLoading, setIsSuggestionLoading] = useState(false);
 
   useEffect(() => {
     if (auctionStatus !== "running" || timeLeft === 0) return;
@@ -29,17 +26,6 @@ export default function AuctioneerPage() {
     }, 1000);
     return () => clearInterval(timer);
   }, [timeLeft, auctionStatus]);
-
-  const handleGetSuggestion = async () => {
-    setIsSuggestionLoading(true);
-    const suggestion = await getAISuggestion({
-      category: currentAuctionPlayer.category,
-      basePrice: currentAuctionPlayer.basePrice,
-      currentBid: currentHighestBid.amount,
-    });
-    setAiSuggestion(suggestion);
-    setIsSuggestionLoading(false);
-  };
 
   const timerColor = timeLeft <= 10 ? "text-destructive" : timeLeft <= 20 ? "text-yellow-500" : "text-green-500";
 
@@ -117,35 +103,6 @@ export default function AuctioneerPage() {
             <p className={`text-4xl font-mono font-bold ${timerColor}`}>{timeLeft.toString().padStart(2, '0')}</p>
           </CardFooter>
         </Card>
-
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={handleGetSuggestion} disabled={isSuggestionLoading}>
-              <BrainCircuit />
-              {isSuggestionLoading ? "Thinking..." : "Suggest Bid Increment"}
-            </Button>
-          </DialogTrigger>
-          {aiSuggestion && (
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-accent"><BrainCircuit /> AI Bid Suggestion</DialogTitle>
-                <DialogDescription>
-                  Based on the player's profile and current bid, here's a strategic suggestion.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="mt-4 space-y-4">
-                <div className="text-center">
-                    <p className="text-muted-foreground">Suggested Increment</p>
-                    <p className="text-4xl font-bold text-primary">+ ₹{aiSuggestion.suggestedIncrement.toLocaleString()}</p>
-                </div>
-                <div>
-                    <p className="font-semibold">Reasoning:</p>
-                    <p className="text-sm text-muted-foreground p-3 bg-muted rounded-md">{aiSuggestion.reason}</p>
-                </div>
-              </div>
-            </DialogContent>
-          )}
-        </Dialog>
 
         <Card>
           <CardHeader>

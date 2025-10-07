@@ -3,16 +3,14 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { checkForFraud } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { players, teams, bids as initialBids, categories } from "@/lib/mock-data";
 import type { Bid, Player, Team } from "@/lib/types";
-import { AlertTriangle, Clock, Gavel } from "lucide-react";
+import { Clock, Gavel } from "lucide-react";
 
 const currentAuctionPlayer = players[0];
 const myTeam = teams[1];
@@ -61,26 +59,10 @@ export default function BidderPage() {
       timestamp: Date.now(),
     };
 
-    const fraudCheckInput = {
-      bidHistory: bids,
-      currentBid: amount,
-      teamBudget: team.budget - team.totalSpent,
-      minIncrement: bidIncrement,
-    };
-
-    const fraudResult = await checkForFraud(fraudCheckInput);
-    if (fraudResult.isFraudulent) {
-      toast({
-        variant: "destructive",
-        title: "Potential Fraudulent Bid Detected",
-        description: fraudResult.reason,
-      });
-    } else {
-        toast({
-            title: "Bid Placed!",
-            description: `You placed a bid of ₹${amount.toLocaleString()}.`,
-        });
-    }
+    toast({
+        title: "Bid Placed!",
+        description: `You placed a bid of ₹${amount.toLocaleString()}.`,
+    });
 
     const newBids = [...bids, newBid];
     setBids(newBids);
