@@ -39,3 +39,9 @@ export const bids: Bid[] = [
     { id: 'B003', teamId: 'T02', teamName: 'Pashan Panthers', amount: 220000, timestamp: Date.now() - 20000 },
     { id: 'B004', teamId: 'T01', teamName: 'Hinjewadi Titans', amount: 230000, timestamp: Date.now() - 15000 },
 ];
+
+export const mockAuctions: Auction[] = [
+    { id: 'A01', name: 'HHPL 2024 Main Auction', status: 'running', startTime: new Date() },
+    { id: 'A02', name: 'HHPL 2024 Mini Auction', status: 'scheduled', startTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
+    { id: 'A03', name: 'HHPL 2023 Archive', status: 'finished', startTime: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000) },
+];

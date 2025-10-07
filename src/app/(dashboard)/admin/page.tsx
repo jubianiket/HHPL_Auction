@@ -1,5 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -9,11 +15,28 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { auctions, categories, players, teams } from "@/lib/mock-data";
+import { auctions as initialAuctions, categories, players, teams } from "@/lib/mock-data";
 import { PlusCircle, Download, Upload } from "lucide-react";
 import Image from "next/image";
+import type { Auction } from "@/lib/types";
 
 export default function AdminPage() {
+  const [auctions, setAuctions] = useState<Auction[]>(initialAuctions);
+  const [newAuction, setNewAuction] = useState<{name: string, startTime: string}>({ name: "", startTime: "" });
+
+  const handleCreateAuction = () => {
+    if (!newAuction.name || !newAuction.startTime) return;
+    const newAuctionData: Auction = {
+      id: `A${Date.now()}`,
+      name: newAuction.name,
+      status: 'scheduled',
+      startTime: new Date(newAuction.startTime),
+    };
+    setAuctions([...auctions, newAuctionData]);
+    setNewAuction({ name: "", startTime: "" });
+    // Here you would typically close the dialog
+  };
+
   return (
     <div className="container mx-auto">
       <h1 className="mb-6 text-3xl font-bold text-primary">Admin Dashboard</h1>
@@ -30,10 +53,39 @@ export default function AdminPage() {
             <CardHeader>
               <CardTitle>Auction Management</CardTitle>
               <CardDescription>Create and manage auctions.</CardDescription>
-              <Button className="absolute right-6 top-6">
-                <PlusCircle />
-                Create Auction
-              </Button>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button className="absolute right-6 top-6">
+                    <PlusCircle />
+                    Create Auction
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Create New Auction</DialogTitle>
+                    <DialogDescription>
+                      Fill in the details for the new auction.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="name" className="text-right">
+                        Name
+                      </Label>
+                      <Input id="name" value={newAuction.name} onChange={(e) => setNewAuction({...newAuction, name: e.target.value})} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="startTime" className="text-right">
+                        Start Time
+                      </Label>
+                      <Input id="startTime" type="datetime-local" value={newAuction.startTime} onChange={(e) => setNewAuction({...newAuction, startTime: e.target.value})} className="col-span-3" />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button onClick={handleCreateAuction}>Save Auction</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </CardHeader>
             <CardContent>
               <Table>
