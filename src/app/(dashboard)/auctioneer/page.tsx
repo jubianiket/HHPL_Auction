@@ -9,8 +9,9 @@ import { Separator } from "@/components/ui/separator";
 import { players, bids as initialBids } from "@/lib/mock-data";
 import type { Bid, Player } from "@/lib/types";
 import { CheckCircle, Clock, Gavel, Pause, Play, Redo, SkipForward, XCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
-const currentAuctionPlayer = players[0];
+const initialPlayer = players[0];
 const highestBid = initialBids[initialBids.length - 1];
 
 export default function AuctioneerPage() {
@@ -18,14 +19,64 @@ export default function AuctioneerPage() {
   const [currentHighestBid, setCurrentHighestBid] = useState<Bid>(highestBid);
   const [timeLeft, setTimeLeft] = useState(30);
   const [auctionStatus, setAuctionStatus] = useState<"running" | "paused" | "ended">("running");
+  const [currentPlayer, setCurrentPlayer] = useState<Player>(initialPlayer);
+  const { toast } = useToast();
 
   useEffect(() => {
-    if (auctionStatus !== "running" || timeLeft === 0) return;
-    const timer = setInterval(() => {
-      setTimeLeft((prevTime) => prevTime > 0 ? prevTime - 1 : 0);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [timeLeft, auctionStatus]);
+    if (auctionStatus === "running" && timeLeft > 0) {
+      const timer = setInterval(() => {
+        setTimeLeft((prevTime) => prevTime - 1);
+      }, 1000);
+      return () => clearInterval(timer);
+    } else if (timeLeft === 0 && auctionStatus === "running") {
+      setAuctionStatus("ended");
+      toast({
+        title: "Time's up!",
+        description: `${currentPlayer.name} auction has ended.`,
+      });
+    }
+  }, [timeLeft, auctionStatus, currentPlayer.name, toast]);
+
+  const toggleAuctionStatus = () => {
+    setAuctionStatus(prevStatus => (prevStatus === 'running' ? 'paused' : 'running'));
+  };
+
+  const resetTimer = () => {
+    setTimeLeft(30);
+    setAuctionStatus('running');
+  };
+
+  const handleMarkSold = () => {
+    if (!currentHighestBid) {
+        toast({ variant: "destructive", title: "No bids placed!" });
+        return;
+    }
+    setCurrentPlayer(prev => ({...prev, status: 'sold'}));
+    setAuctionStatus('ended');
+    toast({
+        title: "Player Sold!",
+        description: `${currentPlayer.name} sold to ${currentHighestBid.teamName} for ₹${currentHighestBid.amount.toLocaleString()}.`,
+        className: "bg-green-600 border-green-600 text-white"
+    });
+  };
+
+  const handleMarkUnsold = () => {
+    setCurrentPlayer(prev => ({...prev, status: 'unsold'}));
+    setAuctionStatus('ended');
+    toast({
+        title: "Player Unsold",
+        description: `${currentPlayer.name} remains unsold.`,
+        variant: "destructive"
+    });
+  };
+  
+  const handleNextPlayer = () => {
+    toast({
+        title: "Next Player",
+        description: "This feature will be available soon.",
+    });
+  };
+
 
   const timerColor = timeLeft <= 10 ? "text-destructive" : timeLeft <= 20 ? "text-yellow-500" : "text-green-500";
 
@@ -35,13 +86,13 @@ export default function AuctioneerPage() {
         <Card className="overflow-hidden">
           <CardHeader>
             <CardTitle className="text-3xl font-bold text-primary">Live Auction</CardTitle>
-            <CardDescription>Currently auctioning: {currentAuctionPlayer.name}</CardDescription>
+            <CardDescription>Currently auctioning: {currentPlayer.name}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <Image
-                src={currentAuctionPlayer.imageUrl}
-                alt={currentAuctionPlayer.name}
+                src={currentPlayer.imageUrl}
+                alt={currentPlayer.name}
                 width={400}
                 height={400}
                 className="rounded-lg object-cover aspect-square"
@@ -49,25 +100,25 @@ export default function AuctioneerPage() {
               />
               <div className="flex flex-col justify-between">
                 <div>
-                  <h2 className="text-4xl font-bold">{currentAuctionPlayer.name}</h2>
-                  <p className="text-lg text-muted-foreground">{currentAuctionPlayer.category}</p>
+                  <h2 className="text-4xl font-bold">{currentPlayer.name}</h2>
+                  <p className="text-lg text-muted-foreground">{currentPlayer.category}</p>
                   <Separator className="my-4" />
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
                       <p className="text-muted-foreground">Base Price</p>
-                      <p className="font-semibold text-lg">₹{currentAuctionPlayer.basePrice.toLocaleString()}</p>
+                      <p className="font-semibold text-lg">₹{currentPlayer.basePrice.toLocaleString()}</p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">Matches</p>
-                      <p className="font-semibold text-lg">{currentAuctionPlayer.stats.matches}</p>
+                      <p className="font-semibold text-lg">{currentPlayer.stats.matches}</p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">Runs</p>
-                      <p className="font-semibold text-lg">{currentAuctionPlayer.stats.runs.toLocaleString()}</p>
+                      <p className="font-semibold text-lg">{currentPlayer.stats.runs.toLocaleString()}</p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">Wickets</p>
-                      <p className="font-semibold text-lg">{currentAuctionPlayer.stats.wickets}</p>
+                      <p className="font-semibold text-lg">{currentPlayer.stats.wickets}</p>
                     </div>
                   </div>
                 </div>
@@ -76,11 +127,11 @@ export default function AuctioneerPage() {
                         <CardTitle className="text-lg text-accent">Auction Controls</CardTitle>
                     </CardHeader>
                     <CardContent className="p-4 grid grid-cols-2 lg:grid-cols-3 gap-2">
-                        <Button variant="secondary" onClick={() => setAuctionStatus(auctionStatus === 'running' ? 'paused' : 'running')}><Gavel/>{auctionStatus === 'running' ? <Pause/> : <Play/>}{auctionStatus === 'running' ? 'Pause' : 'Resume'}</Button>
-                        <Button variant="secondary"><SkipForward /> Next Player</Button>
-                        <Button variant="secondary"><Redo /> Reset Timer</Button>
-                        <Button className="bg-green-600 hover:bg-green-700 text-white"><CheckCircle /> Mark Sold</Button>
-                        <Button variant="destructive"><XCircle /> Mark Unsold</Button>
+                        <Button variant="secondary" onClick={toggleAuctionStatus}><Gavel/><div className="flex items-center">{auctionStatus === 'running' ? <><Pause className="mr-1"/><span>Pause</span></> : <><Play className="mr-1"/><span>Resume</span></>}</div></Button>
+                        <Button variant="secondary" onClick={handleNextPlayer}><SkipForward /> Next Player</Button>
+                        <Button variant="secondary" onClick={resetTimer}><Redo /> Reset Timer</Button>
+                        <Button className="bg-green-600 hover:bg-green-700 text-white" onClick={handleMarkSold}><CheckCircle /> Mark Sold</Button>
+                        <Button variant="destructive" onClick={handleMarkUnsold}><XCircle /> Mark Unsold</Button>
                     </CardContent>
                 </Card>
               </div>
