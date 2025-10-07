@@ -30,6 +30,7 @@ export default function AdminPage() {
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const [players, setPlayers] = useState<Player[]>(initialPlayers);
   const [newPlayer, setNewPlayer] = useState({ name: "", category: "" as Player['category'], basePrice: "" });
+  const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const { toast } = useToast();
 
   const handleCreateAuction = () => {
@@ -92,6 +93,16 @@ export default function AdminPage() {
     toast({
         title: "Player Added",
         description: `${newPlayerData.name} has been added to the player pool.`,
+    });
+  };
+
+  const handleUpdatePlayer = () => {
+    if (!editingPlayer) return;
+    setPlayers(players.map(p => p.id === editingPlayer.id ? editingPlayer : p));
+    setEditingPlayer(null);
+    toast({
+        title: "Player Updated",
+        description: `${editingPlayer.name} has been updated.`,
     });
   };
 
@@ -366,7 +377,52 @@ export default function AdminPage() {
                       <TableCell>₹{player.basePrice.toLocaleString()}</TableCell>
                       <TableCell><span className={`px-2 py-1 rounded-full text-xs capitalize ${player.status === 'available' ? 'bg-blue-500/20 text-blue-400' : player.status === 'sold' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>{player.status}</span></TableCell>
                       <TableCell>
-                        <Button variant="outline" size="sm">Edit</Button>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" onClick={() => setEditingPlayer(player)}>Edit</Button>
+                            </DialogTrigger>
+                            {editingPlayer && editingPlayer.id === player.id && (
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>Edit Player</DialogTitle>
+                                    <DialogDescription>
+                                    Update the details for {editingPlayer.name}.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <div className="grid gap-4 py-4">
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="edit-player-name" className="text-right">
+                                            Name
+                                        </Label>
+                                        <Input id="edit-player-name" value={editingPlayer.name} onChange={(e) => setEditingPlayer({...editingPlayer, name: e.target.value})} className="col-span-3" />
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="edit-player-category" className="text-right">
+                                            Category
+                                        </Label>
+                                        <Select value={editingPlayer.category} onValueChange={(value: Player['category']) => setEditingPlayer({...editingPlayer, category: value})}>
+                                            <SelectTrigger className="col-span-3">
+                                                <SelectValue placeholder="Select a category" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {categories.map(c => <SelectItem key={c.id} value={c.name as any}>{c.name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="edit-player-basePrice" className="text-right">
+                                            Base Price
+                                        </Label>
+                                        <Input id="edit-player-basePrice" type="number" value={editingPlayer.basePrice} onChange={(e) => setEditingPlayer({...editingPlayer, basePrice: Number(e.target.value)})} className="col-span-3" />
+                                    </div>
+                                </div>
+                                <DialogFooter>
+                                    <Button variant="outline" onClick={() => setEditingPlayer(null)}>Cancel</Button>
+                                    <Button onClick={handleUpdatePlayer}>Save Changes</Button>
+                                </DialogFooter>
+                            </DialogContent>
+                            )}
+                        </Dialog>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -416,5 +472,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
