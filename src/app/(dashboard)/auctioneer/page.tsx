@@ -11,16 +11,31 @@ import type { Bid, Player } from "@/lib/types";
 import { CheckCircle, Clock, Gavel, Pause, Play, Redo, SkipForward, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-const initialPlayer = players[0];
-const highestBid = initialBids[initialBids.length - 1];
+const getInitialHighestBid = (player: Player): Bid => ({
+    id: `B-init-${player.id}`,
+    teamId: '',
+    teamName: 'Starting Bid',
+    amount: player.basePrice,
+    timestamp: Date.now()
+});
 
 export default function AuctioneerPage() {
-  const [bids, setBids] = useState<Bid[]>(initialBids);
-  const [currentHighestBid, setCurrentHighestBid] = useState<Bid>(highestBid);
+  const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
+  const [currentPlayer, setCurrentPlayer] = useState<Player>(players[currentPlayerIndex]);
+  const [bids, setBids] = useState<Bid[]>([]);
+  const [currentHighestBid, setCurrentHighestBid] = useState<Bid>(getInitialHighestBid(currentPlayer));
   const [timeLeft, setTimeLeft] = useState(30);
   const [auctionStatus, setAuctionStatus] = useState<"running" | "paused" | "ended">("running");
-  const [currentPlayer, setCurrentPlayer] = useState<Player>(initialPlayer);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setCurrentPlayer(players[currentPlayerIndex]);
+    setBids([]);
+    setCurrentHighestBid(getInitialHighestBid(players[currentPlayerIndex]));
+    setTimeLeft(30);
+    setAuctionStatus('running');
+  }, [currentPlayerIndex]);
+
 
   useEffect(() => {
     if (auctionStatus === "running" && timeLeft > 0) {
@@ -47,8 +62,8 @@ export default function AuctioneerPage() {
   };
 
   const handleMarkSold = () => {
-    if (!currentHighestBid) {
-        toast({ variant: "destructive", title: "No bids placed!" });
+    if (!currentHighestBid || currentHighestBid.teamName === 'Starting Bid') {
+        toast({ variant: "destructive", title: "No valid bids placed!" });
         return;
     }
     setCurrentPlayer(prev => ({...prev, status: 'sold'}));
@@ -71,9 +86,16 @@ export default function AuctioneerPage() {
   };
   
   const handleNextPlayer = () => {
-    toast({
-        title: "Next Player",
-        description: "This feature will be available soon.",
+    setCurrentPlayerIndex(prevIndex => {
+        const nextIndex = prevIndex + 1;
+        if (nextIndex >= players.length) {
+            toast({
+                title: "End of Player List",
+                description: "You have auctioned all available players.",
+            });
+            return prevIndex; // Or loop back with `return 0;`
+        }
+        return nextIndex;
     });
   };
 
@@ -127,7 +149,7 @@ export default function AuctioneerPage() {
                         <CardTitle className="text-lg text-accent">Auction Controls</CardTitle>
                     </CardHeader>
                     <CardContent className="p-4 grid grid-cols-2 lg:grid-cols-3 gap-2">
-                        <Button variant="secondary" onClick={toggleAuctionStatus}><Gavel/><div className="flex items-center">{auctionStatus === 'running' ? <><Pause className="mr-1"/><span>Pause</span></> : <><Play className="mr-1"/><span>Resume</span></>}</div></Button>
+                        <Button variant="secondary" onClick={toggleAuctionStatus}><div className="flex items-center">{auctionStatus === 'running' ? <><Pause className="mr-1"/><span>Pause</span></> : <><Play className="mr-1"/><span>Resume</span></>}</div></Button>
                         <Button variant="secondary" onClick={handleNextPlayer}><SkipForward /> Next Player</Button>
                         <Button variant="secondary" onClick={resetTimer}><Redo /> Reset Timer</Button>
                         <Button className="bg-green-600 hover:bg-green-700 text-white" onClick={handleMarkSold}><CheckCircle /> Mark Sold</Button>
