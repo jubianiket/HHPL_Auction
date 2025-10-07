@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -36,6 +37,11 @@ export default function AdminPage() {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [newCategory, setNewCategory] = useState({ name: "", minIncrement: "", description: "" });
   const { toast } = useToast();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const handleCreateAuction = () => {
     if (!newAuction.name || !newAuction.startTime) return;
@@ -202,7 +208,7 @@ export default function AdminPage() {
                     <TableRow key={auction.id}>
                       <TableCell>{auction.name}</TableCell>
                       <TableCell><span className={`px-2 py-1 rounded-full text-xs capitalize ${auction.status === 'running' ? 'bg-green-500/20 text-green-400' : auction.status === 'scheduled' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-gray-500/20 text-gray-400'}`}>{auction.status}</span></TableCell>
-                      <TableCell>{auction.startTime.toLocaleString()}</TableCell>
+                      <TableCell>{isClient ? auction.startTime.toLocaleString() : '...'}</TableCell>
                       <TableCell>
                         <Button variant="outline" size="sm">Manage</Button>
                       </TableCell>
@@ -564,5 +570,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
