@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -16,6 +17,7 @@ import { AlertTriangle, Clock, Gavel } from "lucide-react";
 const currentAuctionPlayer = players[0];
 const myTeam = teams[1];
 const highestBid = initialBids[initialBids.length - 1];
+const BID_INCREMENT = 10000;
 
 export default function BidderPage() {
   const [bids, setBids] = useState<Bid[]>(initialBids);
@@ -86,7 +88,6 @@ export default function BidderPage() {
     setCustomBid("");
   };
 
-  const quickBidAmounts = [10000, 25000, 50000];
   const timerColor = timeLeft <= 10 ? "text-destructive" : timeLeft <= 20 ? "text-yellow-500" : "text-green-500";
   const budgetSpentPercentage = (team.totalSpent / team.budget) * 100;
 
@@ -120,20 +121,10 @@ export default function BidderPage() {
                     <CardHeader className="p-4">
                         <CardTitle className="text-lg text-accent">Place Your Bid</CardTitle>
                     </CardHeader>
-                    <CardContent className="p-4 space-y-4">
-                        <div className="flex gap-2">
-                            {quickBidAmounts.map((amount) => (
-                                <Button key={amount} variant="secondary" onClick={() => handlePlaceBid(currentHighestBid.amount + amount)}>
-                                    + ₹{amount/1000}k
-                                </Button>
-                            ))}
-                        </div>
-                        <div className="flex gap-2">
-                           <Input type="number" placeholder="Custom amount" value={customBid} onChange={(e) => setCustomBid(e.target.value)} />
-                           <Button onClick={() => handlePlaceBid(Number(customBid))} disabled={!customBid}>
-                               <Gavel /> Bid
-                           </Button>
-                        </div>
+                    <CardContent className="p-4">
+                        <Button className="w-full" onClick={() => handlePlaceBid(currentHighestBid.amount + BID_INCREMENT)}>
+                           <Gavel /> Bid (+₹{BID_INCREMENT.toLocaleString()})
+                       </Button>
                     </CardContent>
                   </Card>
               </div>
@@ -190,3 +181,4 @@ export default function BidderPage() {
     </div>
   );
 }
+
