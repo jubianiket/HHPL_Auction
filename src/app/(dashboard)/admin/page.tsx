@@ -15,14 +15,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { auctions as initialAuctions, categories, players, teams } from "@/lib/mock-data";
+import { auctions as initialAuctions, categories, players, teams as initialTeams } from "@/lib/mock-data";
 import { PlusCircle, Download, Upload } from "lucide-react";
 import Image from "next/image";
-import type { Auction } from "@/lib/types";
+import type { Auction, Team } from "@/lib/types";
 
 export default function AdminPage() {
   const [auctions, setAuctions] = useState<Auction[]>(initialAuctions);
   const [newAuction, setNewAuction] = useState<{name: string, startTime: string}>({ name: "", startTime: "" });
+  const [teams, setTeams] = useState<Team[]>(initialTeams);
+  const [newTeam, setNewTeam] = useState({ name: "", owner: "", budget: "" });
 
   const handleCreateAuction = () => {
     if (!newAuction.name || !newAuction.startTime) return;
@@ -34,7 +36,22 @@ export default function AdminPage() {
     };
     setAuctions([...auctions, newAuctionData]);
     setNewAuction({ name: "", startTime: "" });
-    // Here you would typically close the dialog
+    // Here you would typically close the dialog, which happens automatically if it's a form submission within the dialog
+  };
+
+  const handleAddTeam = () => {
+    if (!newTeam.name || !newTeam.owner || !newTeam.budget) return;
+    const newTeamData: Team = {
+      id: `T${Date.now()}`,
+      name: newTeam.name,
+      owner: newTeam.owner,
+      budget: Number(newTeam.budget),
+      totalSpent: 0,
+      logoUrl: `https://picsum.photos/seed/t${Date.now()}/100/100`,
+      players: [],
+    };
+    setTeams([...teams, newTeamData]);
+    setNewTeam({ name: "", owner: "", budget: "" });
   };
 
   return (
@@ -119,10 +136,45 @@ export default function AdminPage() {
             <CardHeader>
               <CardTitle>Team Management</CardTitle>
               <CardDescription>Add and manage teams.</CardDescription>
-              <Button className="absolute right-6 top-6">
-                <PlusCircle />
-                Add Team
-              </Button>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button className="absolute right-6 top-6">
+                    <PlusCircle />
+                    Add Team
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Add New Team</DialogTitle>
+                    <DialogDescription>
+                      Fill in the details for the new team.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="team-name" className="text-right">
+                        Name
+                      </Label>
+                      <Input id="team-name" value={newTeam.name} onChange={(e) => setNewTeam({...newTeam, name: e.target.value})} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="team-owner" className="text-right">
+                        Owner
+                      </Label>
+                      <Input id="team-owner" value={newTeam.owner} onChange={(e) => setNewTeam({...newTeam, owner: e.target.value})} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="team-budget" className="text-right">
+                        Budget
+                      </Label>
+                      <Input id="team-budget" type="number" value={newTeam.budget} onChange={(e) => setNewTeam({...newTeam, budget: e.target.value})} className="col-span-3" />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button onClick={handleAddTeam}>Add Team</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </CardHeader>
             <CardContent>
               <Table>
