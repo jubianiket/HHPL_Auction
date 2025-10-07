@@ -3,14 +3,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Gavel, Shield, UserCog } from "lucide-react";
+import { BarChart3, Gavel, LogOut, Shield, UserCog } from "lucide-react";
 
 import {
+  SidebarContent,
+  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuItem,
   SidebarMenuButton,
-  SidebarContent,
+  SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { HhplLogo } from "./icons";
 
@@ -62,6 +63,26 @@ export function MainSidebar() {
           ))}
         </SidebarMenu>
       </SidebarContent>
+
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <Link href="/login">
+              <SidebarMenuButton
+                tooltip={{
+                  children: "Logout",
+                }}
+                asChild
+              >
+                <div>
+                  <LogOut />
+                  <span>Logout</span>
+                </div>
+              </SidebarMenuButton>
+            </Link>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </>
   );
 }
