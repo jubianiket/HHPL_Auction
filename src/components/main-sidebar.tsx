@@ -50,9 +50,12 @@ export function MainSidebar() {
                   tooltip={{
                     children: item.label,
                   }}
+                  asChild
                 >
-                  <item.icon />
-                  <span>{item.label}</span>
+                  <div>
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </div>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
