@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { HhplLogo } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,17 +17,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
-  const emailRef = useRef<HTMLInputElement>(null);
-  const passwordRef = useRef<HTMLInputElement>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    if (emailRef.current) {
-      emailRef.current.value = "test@example.com";
-    }
-    if (passwordRef.current) {
-      passwordRef.current.value = "password";
-    }
+    setIsClient(true);
+    // Set default values only on the client-side after initial render
+    setEmail("test@example.com");
+    setPassword("password");
   }, []);
+
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background">
@@ -45,11 +45,24 @@ export default function LoginPage() {
         <CardContent className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input ref={emailRef} id="email" type="email" placeholder="m@example.com" required />
+            <Input 
+              id="email" 
+              type="email" 
+              placeholder="m@example.com" 
+              required 
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="password">Password</Label>
-            <Input ref={passwordRef} id="password" type="password" required />
+            <Input 
+              id="password" 
+              type="password" 
+              required 
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-2">
