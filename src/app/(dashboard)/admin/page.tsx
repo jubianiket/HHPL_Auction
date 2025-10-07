@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 export default function AdminPage() {
   const [auctions, setAuctions] = useState<Auction[]>(initialAuctions);
   const [newAuction, setNewAuction] = useState<{name: string, startTime: string}>({ name: "", startTime: "" });
+  const [editingAuction, setEditingAuction] = useState<Auction | null>(null);
   const [teams, setTeams] = useState<Team[]>(initialTeams);
   const [newTeam, setNewTeam] = useState({ name: "", owner: "", budget: "" });
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
@@ -53,6 +54,16 @@ export default function AdminPage() {
     };
     setAuctions([...auctions, newAuctionData]);
     setNewAuction({ name: "", startTime: "" });
+  };
+  
+   const handleUpdateAuction = () => {
+    if (!editingAuction) return;
+    setAuctions(auctions.map(a => a.id === editingAuction.id ? editingAuction : a));
+    setEditingAuction(null);
+    toast({
+      title: "Auction Updated",
+      description: `${editingAuction.name} has been updated.`,
+    });
   };
 
   const handleAddTeam = () => {
@@ -141,6 +152,15 @@ export default function AdminPage() {
         description: `${editingCategory.name} has been updated.`,
     });
   };
+  
+  const toDateTimeLocal = (date: Date) => {
+    const year = date.getFullYear();
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, '0');
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  };
 
 
   return (
@@ -210,7 +230,54 @@ export default function AdminPage() {
                       <TableCell><span className={`px-2 py-1 rounded-full text-xs capitalize ${auction.status === 'running' ? 'bg-green-500/20 text-green-400' : auction.status === 'scheduled' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-gray-500/20 text-gray-400'}`}>{auction.status}</span></TableCell>
                       <TableCell>{isClient ? auction.startTime.toLocaleString() : '...'}</TableCell>
                       <TableCell>
-                        <Button variant="outline" size="sm">Manage</Button>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" onClick={() => setEditingAuction(auction)}>Manage</Button>
+                            </DialogTrigger>
+                            {editingAuction && editingAuction.id === auction.id && (
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>Edit Auction</DialogTitle>
+                                        <DialogDescription>
+                                            Update the details for {editingAuction.name}.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="grid gap-4 py-4">
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="edit-auction-name" className="text-right">
+                                                Name
+                                            </Label>
+                                            <Input id="edit-auction-name" value={editingAuction.name} onChange={(e) => setEditingAuction({...editingAuction, name: e.target.value})} className="col-span-3" />
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="edit-auction-status" className="text-right">
+                                                Status
+                                            </Label>
+                                            <Select value={editingAuction.status} onValueChange={(value: Auction['status']) => setEditingAuction({...editingAuction, status: value})}>
+                                                <SelectTrigger className="col-span-3">
+                                                    <SelectValue placeholder="Select a status" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="scheduled">Scheduled</SelectItem>
+                                                    <SelectItem value="running">Running</SelectItem>
+                                                    <SelectItem value="finished">Finished</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="edit-auction-startTime" className="text-right">
+                                                Start Time
+                                            </Label>
+                                            <Input id="edit-auction-startTime" type="datetime-local" value={toDateTimeLocal(editingAuction.startTime)} onChange={(e) => setEditingAuction({...editingAuction, startTime: new Date(e.target.value)})} className="col-span-3" />
+                                        </div>
+                                    </div>
+                                    <DialogFooter>
+                                        <Button variant="outline" onClick={() => setEditingAuction(null)}>Cancel</Button>
+                                        <Button onClick={handleUpdateAuction}>Save Changes</Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            )}
+                        </Dialog>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -570,3 +637,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
