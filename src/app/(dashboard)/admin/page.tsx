@@ -27,6 +27,7 @@ export default function AdminPage() {
   const [newAuction, setNewAuction] = useState<{name: string, startTime: string}>({ name: "", startTime: "" });
   const [teams, setTeams] = useState<Team[]>(initialTeams);
   const [newTeam, setNewTeam] = useState({ name: "", owner: "", budget: "" });
+  const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const [players, setPlayers] = useState<Player[]>(initialPlayers);
   const [newPlayer, setNewPlayer] = useState({ name: "", category: "" as Player['category'], basePrice: "" });
   const { toast } = useToast();
@@ -56,6 +57,16 @@ export default function AdminPage() {
     };
     setTeams([...teams, newTeamData]);
     setNewTeam({ name: "", owner: "", budget: "" });
+  };
+  
+  const handleUpdateTeam = () => {
+    if (!editingTeam) return;
+    setTeams(teams.map(t => t.id === editingTeam.id ? editingTeam : t));
+    setEditingTeam(null);
+     toast({
+        title: "Team Updated",
+        description: `${editingTeam.name} has been updated.`,
+    });
   };
 
   const handleAddPlayer = () => {
@@ -162,79 +173,117 @@ export default function AdminPage() {
         </TabsContent>
 
         <TabsContent value="teams">
-          <Card>
-            <CardHeader>
-              <CardTitle>Team Management</CardTitle>
-              <CardDescription>Add and manage teams.</CardDescription>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button className="absolute right-6 top-6">
-                    <PlusCircle />
-                    Add Team
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New Team</DialogTitle>
-                    <DialogDescription>
-                      Fill in the details for the new team.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                      <Label htmlFor="team-name" className="text-right">
-                        Name
-                      </Label>
-                      <Input id="team-name" value={newTeam.name} onChange={(e) => setNewTeam({...newTeam, name: e.target.value})} className="col-span-3" />
+            <Card>
+                <CardHeader>
+                <CardTitle>Team Management</CardTitle>
+                <CardDescription>Add and manage teams.</CardDescription>
+                <Dialog>
+                    <DialogTrigger asChild>
+                    <Button className="absolute right-6 top-6">
+                        <PlusCircle />
+                        Add Team
+                    </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Add New Team</DialogTitle>
+                        <DialogDescription>
+                        Fill in the details for the new team.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="team-name" className="text-right">
+                            Name
+                        </Label>
+                        <Input id="team-name" value={newTeam.name} onChange={(e) => setNewTeam({...newTeam, name: e.target.value})} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="team-owner" className="text-right">
+                            Owner
+                        </Label>
+                        <Input id="team-owner" value={newTeam.owner} onChange={(e) => setNewTeam({...newTeam, owner: e.target.value})} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="team-budget" className="text-right">
+                            Budget
+                        </Label>
+                        <Input id="team-budget" type="number" value={newTeam.budget} onChange={(e) => setNewTeam({...newTeam, budget: e.target.value})} className="col-span-3" />
+                        </div>
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                      <Label htmlFor="team-owner" className="text-right">
-                        Owner
-                      </Label>
-                      <Input id="team-owner" value={newTeam.owner} onChange={(e) => setNewTeam({...newTeam, owner: e.target.value})} className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                      <Label htmlFor="team-budget" className="text-right">
-                        Budget
-                      </Label>
-                      <Input id="team-budget" type="number" value={newTeam.budget} onChange={(e) => setNewTeam({...newTeam, budget: e.target.value})} className="col-span-3" />
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button onClick={handleAddTeam}>Add Team</Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Logo</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Owner</TableHead>
-                    <TableHead>Budget</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {teams.map((team) => (
-                    <TableRow key={team.id}>
-                      <TableCell>
-                        <Image src={team.logoUrl} alt={team.name} width={40} height={40} className="rounded-full" data-ai-hint="team logo" />
-                      </TableCell>
-                      <TableCell>{team.name}</TableCell>
-                      <TableCell>{team.owner}</TableCell>
-                      <TableCell>₹{team.budget.toLocaleString()}</TableCell>
-                      <TableCell>
-                        <Button variant="outline" size="sm">Edit</Button>
-                      </TableCell>
+                    <DialogFooter>
+                        <Button onClick={handleAddTeam}>Add Team</Button>
+                    </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+                </CardHeader>
+                <CardContent>
+                <Table>
+                    <TableHeader>
+                    <TableRow>
+                        <TableHead>Logo</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Owner</TableHead>
+                        <TableHead>Budget</TableHead>
+                        <TableHead>Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                    </TableHeader>
+                    <TableBody>
+                    {teams.map((team) => (
+                        <TableRow key={team.id}>
+                        <TableCell>
+                            <Image src={team.logoUrl} alt={team.name} width={40} height={40} className="rounded-full" data-ai-hint="team logo" />
+                        </TableCell>
+                        <TableCell>{team.name}</TableCell>
+                        <TableCell>{team.owner}</TableCell>
+                        <TableCell>₹{team.budget.toLocaleString()}</TableCell>
+                        <TableCell>
+                           <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm" onClick={() => setEditingTeam(team)}>Edit</Button>
+                                </DialogTrigger>
+                                {editingTeam && editingTeam.id === team.id && (
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>Edit Team</DialogTitle>
+                                        <DialogDescription>
+                                        Update the details for {editingTeam.name}.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="grid gap-4 py-4">
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="edit-team-name" className="text-right">
+                                            Name
+                                        </Label>
+                                        <Input id="edit-team-name" value={editingTeam.name} onChange={(e) => setEditingTeam({...editingTeam, name: e.target.value})} className="col-span-3" />
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="edit-team-owner" className="text-right">
+                                            Owner
+                                        </Label>
+                                        <Input id="edit-team-owner" value={editingTeam.owner} onChange={(e) => setEditingTeam({...editingTeam, owner: e.target.value})} className="col-span-3" />
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="edit-team-budget" className="text-right">
+                                            Budget
+                                        </Label>
+                                        <Input id="edit-team-budget" type="number" value={editingTeam.budget} onChange={(e) => setEditingTeam({...editingTeam, budget: Number(e.target.value)})} className="col-span-3" />
+                                        </div>
+                                    </div>
+                                    <DialogFooter>
+                                        <Button variant="outline" onClick={() => setEditingTeam(null)}>Cancel</Button>
+                                        <Button onClick={handleUpdateTeam}>Save Changes</Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                                )}
+                            </Dialog>
+                        </TableCell>
+                        </TableRow>
+                    ))}
+                    </TableBody>
+                </Table>
+                </CardContent>
+            </Card>
         </TabsContent>
 
         <TabsContent value="players">
@@ -367,3 +416,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
