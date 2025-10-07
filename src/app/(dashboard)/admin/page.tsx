@@ -2,6 +2,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { createTeam, updateTeam } from "@/app/actions/teams";
+import { createPlayer, updatePlayer } from "@/app/actions/players";
+import { useUser } from "@/lib/hooks/use-user";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -39,6 +42,7 @@ export default function AdminPage() {
   const [newCategory, setNewCategory] = useState({ name: "", minIncrement: "", description: "" });
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
+  const { user } = useUser();
 
   useEffect(() => {
     setIsClient(true);
@@ -66,65 +70,121 @@ export default function AdminPage() {
     });
   };
 
-  const handleAddTeam = () => {
-    if (!newTeam.name || !newTeam.owner || !newTeam.budget) return;
-    const newTeamData: Team = {
-      id: `T${Date.now()}`,
-      name: newTeam.name,
-      owner: newTeam.owner,
-      budget: Number(newTeam.budget),
-      totalSpent: 0,
-      logoUrl: `https://picsum.photos/seed/t${Date.now()}/100/100`,
-      players: [],
-    };
-    setTeams([...teams, newTeamData]);
-    setNewTeam({ name: "", owner: "", budget: "" });
+  const handleAddTeam = async () => {
+    if (!newTeam.name || !newTeam.budget || !user?.id) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill out all team details.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    try {
+      const createdTeam = await createTeam({
+        name: newTeam.name,
+        budget: Number(newTeam.budget),
+        manager_id: user.id,
+      })
+
+      setTeams([...teams, { ...createdTeam, players: [], totalSpent: 0 }])
+      setNewTeam({ name: "", owner: "", budget: "" })
+      
+      toast({
+        title: "Team Created",
+        description: `${createdTeam.name} has been created.`,
+      })
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
+    }
   };
   
-  const handleUpdateTeam = () => {
-    if (!editingTeam) return;
-    setTeams(teams.map(t => t.id === editingTeam.id ? editingTeam : t));
-    setEditingTeam(null);
-     toast({
+  const handleUpdateTeam = async () => {
+    if (!editingTeam) return
+
+    try {
+      const updatedTeam = await updateTeam(editingTeam.id, {
+        name: editingTeam.name,
+        budget: editingTeam.budget,
+      })
+
+      setTeams(teams.map(t => t.id === editingTeam.id ? { ...t, ...updatedTeam } : t))
+      setEditingTeam(null)
+      
+      toast({
         title: "Team Updated",
-        description: `${editingTeam.name} has been updated.`,
-    });
-  };
-
-  const handleAddPlayer = () => {
-    if (!newPlayer.name || !newPlayer.category || !newPlayer.basePrice) {
-        toast({
-            variant: "destructive",
-            title: "Missing Information",
-            description: "Please fill out all player details.",
-        });
-        return;
+        description: `${updatedTeam.name} has been updated.`,
+      })
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
     }
-    const newPlayerData: Player = {
-        id: `P${Date.now()}`,
-        name: newPlayer.name,
-        category: newPlayer.category,
-        basePrice: Number(newPlayer.basePrice),
-        imageUrl: `https://picsum.photos/seed/p${Date.now()}/400/400`,
-        status: 'available',
-        stats: { matches: 0, runs: 0, wickets: 0 }, // Default stats
-    };
-    setPlayers([newPlayerData, ...players]);
-    setNewPlayer({ name: "", category: "Batsman", basePrice: "" });
-    toast({
-        title: "Player Added",
-        description: `${newPlayerData.name} has been added to the player pool.`,
-    });
   };
 
-  const handleUpdatePlayer = () => {
-    if (!editingPlayer) return;
-    setPlayers(players.map(p => p.id === editingPlayer.id ? editingPlayer : p));
-    setEditingPlayer(null);
-    toast({
+  const handleAddPlayer = async () => {
+    if (!newPlayer.name || !newPlayer.category || !newPlayer.basePrice) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill out all player details.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    try {
+      const createdPlayer = await createPlayer({
+        name: newPlayer.name,
+        base_price: Number(newPlayer.basePrice),
+        status: "unsold",
+      })
+
+      setPlayers([createdPlayer, ...players])
+      setNewPlayer({ name: "", category: "", basePrice: "" })
+      
+      toast({
+        title: "Player Added",
+        description: `${createdPlayer.name} has been added to the player pool.`,
+      })
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
+    }
+  };
+
+  const handleUpdatePlayer = async () => {
+    if (!editingPlayer) return
+
+    try {
+      const updatedPlayer = await updatePlayer(editingPlayer.id, {
+        name: editingPlayer.name,
+        base_price: editingPlayer.basePrice,
+        status: editingPlayer.status,
+      })
+
+      setPlayers(players.map(p => p.id === editingPlayer.id ? { ...p, ...updatedPlayer } : p))
+      setEditingPlayer(null)
+      
+      toast({
         title: "Player Updated",
-        description: `${editingPlayer.name} has been updated.`,
-    });
+        description: `${updatedPlayer.name} has been updated.`,
+      })
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
+    }
   };
 
   const handleAddCategory = () => {

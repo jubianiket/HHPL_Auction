@@ -53,6 +53,7 @@ const SidebarProvider = React.forwardRef<
     defaultOpen?: boolean
     open?: boolean
     onOpenChange?: (open: boolean) => void
+    autoCollapseDelay?: number
   }
 >(
   (
@@ -60,6 +61,7 @@ const SidebarProvider = React.forwardRef<
       defaultOpen = true,
       open: openProp,
       onOpenChange: setOpenProp,
+      autoCollapseDelay = 1000,
       className,
       style,
       children,
@@ -69,6 +71,7 @@ const SidebarProvider = React.forwardRef<
   ) => {
     const isMobile = useIsMobile()
     const [openMobile, setOpenMobile] = React.useState(false)
+    const collapseTimeoutRef = React.useRef<number>()
 
     // This is the internal state of the sidebar.
     // We use openProp and setOpenProp for control from outside the component.
@@ -88,6 +91,31 @@ const SidebarProvider = React.forwardRef<
       },
       [setOpenProp, open]
     )
+    
+    const handleMouseMove = React.useCallback((e: MouseEvent) => {
+      if (isMobile) return
+
+      window.clearTimeout(collapseTimeoutRef.current)
+
+      // If mouse is within 100px of the left side, expand the sidebar
+      if (e.clientX <= 100) {
+        setOpen(true)
+        return
+      }
+
+      // If mouse moves away, start the collapse timeout
+      collapseTimeoutRef.current = window.setTimeout(() => {
+        setOpen(false)
+      }, autoCollapseDelay)
+    }, [isMobile, setOpen, autoCollapseDelay])
+
+    React.useEffect(() => {
+      window.addEventListener('mousemove', handleMouseMove)
+      return () => {
+        window.removeEventListener('mousemove', handleMouseMove)
+        window.clearTimeout(collapseTimeoutRef.current)
+      }
+    }, [handleMouseMove])
 
     // Helper to toggle the sidebar.
     const toggleSidebar = React.useCallback(() => {

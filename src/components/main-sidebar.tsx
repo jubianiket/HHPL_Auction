@@ -2,8 +2,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Gavel, LogOut, Shield, UserCog } from "lucide-react";
+import { useEffect } from "react";
 
 import {
   SidebarContent,
@@ -14,8 +15,15 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { HhplLogo } from "./icons";
+import { useAuth } from "@/lib/auth-context";
 
-const menuItems = [
+interface MenuItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType;
+}
+
+const menuItems: MenuItem[] = [
   { href: "/admin", label: "Admin", icon: UserCog },
   { href: "/auctioneer", label: "Auctioneer", icon: Gavel },
   { href: "/bidder", label: "Team Manager", icon: Shield },
@@ -24,6 +32,22 @@ const menuItems = [
 
 export function MainSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, signOut } = useAuth();
+  
+  // Get user role from metadata (only used for display)
+  const userRole = user?.user_metadata?.role || "Team Manager";
+
+  // No need for redirect logic here as it's handled in layout
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      router.push("/login");
+    } catch (error) {
+      console.error("Error logging out:", error);
+    }
+  };
 
   return (
     <>
@@ -35,7 +59,7 @@ export function MainSidebar() {
               HHPL Maestro
             </h2>
             <p className="text-xs text-muted-foreground">
-              Auction Control
+              {userRole}
             </p>
           </div>
         </div>
@@ -67,19 +91,18 @@ export function MainSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <Link href="/login">
-              <SidebarMenuButton
-                tooltip={{
-                  children: "Logout",
-                }}
-                asChild
-              >
-                <div>
-                  <LogOut />
-                  <span>Logout</span>
-                </div>
-              </SidebarMenuButton>
-            </Link>
+            <SidebarMenuButton
+              onClick={handleLogout}
+              tooltip={{
+                children: "Logout",
+              }}
+              asChild
+            >
+              <div>
+                <LogOut />
+                <span>Logout</span>
+              </div>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
