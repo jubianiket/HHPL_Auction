@@ -59,6 +59,40 @@ export interface Database {
           updated_at?: string | null
         }
       }
+      users: {
+        Row: {
+          id: string
+          email: string | null
+          username: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          email?: string | null
+          username?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          email?: string | null
+          username?: string | null
+          updated_at?: string | null
+        }
+      }
+      user_roles: {
+        Row: {
+          user_id: string
+          role: string | null
+        }
+        Insert: {
+          user_id: string
+          role?: string | null
+        }
+        Update: {
+          user_id?: string
+          role?: string | null
+        }
+      }
     }
   }
 }

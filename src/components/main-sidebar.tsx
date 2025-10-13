@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/sidebar";
 import { HhplLogo } from "./icons";
 import { useAuth } from "@/lib/auth-context";
+import { useUser } from "@/lib/hooks/use-user";
 
 interface MenuItem {
   href: string;
@@ -28,15 +29,27 @@ const menuItems: MenuItem[] = [
   { href: "/auctioneer", label: "Auctioneer", icon: Gavel },
   { href: "/bidder", label: "Team Manager", icon: Shield },
   { href: "/results", label: "Results", icon: BarChart3 },
+  { href: "/players", label: "Players", icon: BarChart3 },
 ];
 
 export function MainSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, signOut } = useAuth();
-  
-  // Get user role from metadata (only used for display)
-  const userRole = user?.user_metadata?.role || "Team Manager";
+  const { user: authUser, signOut } = useAuth();
+  const { user, loading } = useUser();
+
+  // Get user role from DB-backed hook (useUser reads public.user_roles)
+  const userRole = user?.role || (authUser?.user_metadata as any)?.role || "Team Manager";
+
+  // Determine visible menu items based on role
+  const visibleMenuItems = (() => {
+    if (!user && !authUser) return [];
+    if (loading) return [];
+    if (userRole === "Admin") return menuItems;
+    if (userRole === "Auctioneer") return menuItems.filter((i) => i.label === "Auctioneer");
+    if (userRole === "Team Manager") return menuItems.filter((i) => i.label === "Team Manager");
+    return menuItems.filter((i) => i.label === "Team Manager");
+  })();
 
   // No need for redirect logic here as it's handled in layout
 
@@ -67,7 +80,7 @@ export function MainSidebar() {
 
       <SidebarContent>
         <SidebarMenu>
-          {menuItems.map((item) => (
+          {visibleMenuItems.map((item) => (
             <SidebarMenuItem key={item.href}>
               <Link href={item.href}>
                 <SidebarMenuButton

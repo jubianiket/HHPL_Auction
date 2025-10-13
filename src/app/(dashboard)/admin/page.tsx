@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { createTeam, updateTeam } from "@/app/actions/teams";
 import { createPlayer, updatePlayer } from "@/app/actions/players";
 import { useUser } from "@/lib/hooks/use-user";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -35,7 +36,7 @@ export default function AdminPage() {
   const [newTeam, setNewTeam] = useState({ name: "", owner: "", budget: "" });
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const [players, setPlayers] = useState<Player[]>(initialPlayers);
-  const [newPlayer, setNewPlayer] = useState({ name: "", category: "" as Player['category'], basePrice: "" });
+  const [newPlayer, setNewPlayer] = useState({ name: "", category: "" as any as Player['category'], basePrice: "" });
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -43,6 +44,18 @@ export default function AdminPage() {
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const { user } = useUser();
+  const router = useRouter();
+
+  // Redirect away if the user is not an Admin
+  useEffect(() => {
+    if (user === null) return; // not loaded / not signed in -> other logic handles this
+    if (user?.role !== "Admin") {
+      // Send them to their proper dashboard
+      if (user?.role === "Auctioneer") router.push('/auctioneer');
+      else if (user?.role === "Team Manager") router.push('/bidder');
+      else router.push('/');
+    }
+  }, [user, router]);
 
   useEffect(() => {
     setIsClient(true);
@@ -146,7 +159,7 @@ export default function AdminPage() {
       })
 
       setPlayers([createdPlayer, ...players])
-      setNewPlayer({ name: "", category: "", basePrice: "" })
+  setNewPlayer({ name: "", category: "" as any as Player['category'], basePrice: "" })
       
       toast({
         title: "Player Added",

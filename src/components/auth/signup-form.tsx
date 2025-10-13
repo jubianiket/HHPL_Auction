@@ -76,50 +76,64 @@ export function SignupForm({ onToggleForm }: { onToggleForm: () => void }) {
       console.log('Auth user created successfully:', authData.user.id);
 
       // Step 2: After successful auth user creation, update the public.users table
+      // Step 2: After successful auth user creation, write role into public.user_roles
+      // Normalize role before writing
+      const normalizedRole = role.trim().toLowerCase() === 'auctioneer' ? 'Auctioneer'
+        : role.trim().toLowerCase() === 'team manager' ? 'Team Manager'
+        : role.trim().toLowerCase() === 'admin' ? 'Admin'
+        : 'Team Manager';
+
+      const { data: roleData, error: roleError } = await supabase
+        .from('user_roles')
+        .upsert([
+          {
+            user_id: authData.user.id,
+            role: normalizedRole,
+          },
+        ]);
+
+      if (roleError) {
+        console.error('Role upsert error:', roleError);
+        toast({
+          title: 'Partial Success',
+          description: 'Account created but role assignment failed. Please contact support.',
+          variant: 'destructive',
+        });
+      }
+
+      // Step 3: Also upsert profile data into public.users (optional)
       const { error: profileError } = await supabase
         .from('users')
         .upsert({
           id: authData.user.id,
           email: email,
           username: username,
-          role: role,
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         });
-
-      if (authError) {
-        console.error('Auth Error:', authError);
-        throw new Error(authError.message);
-      }
-
-      if (!authData.user) {
-        console.error('No user data returned from auth');
-        throw new Error('Failed to create auth user');
-      }
-
-      console.log('Auth signup successful', authData.user);
 
       if (profileError) {
         console.error('Profile Error:', profileError);
-        // Don't throw here, as the auth user is created
         toast({
-          title: "Partial Success",
-          description: "Account created but profile setup failed. Please contact support.",
-          variant: "destructive",
+          title: 'Partial Success',
+          description: 'Account created but profile setup failed. Please contact support.',
+          variant: 'destructive',
         });
       } else {
-        // If everything is successful
         console.log('Profile created successfully');
         toast({
-          title: "Success",
-          description: "Account created! Signing you in...",
+          title: 'Success',
+          description: 'Account created! Signing you in...',
         });
       }
 
-      // Automatically sign in after signup
-      await signIn(email, password);
-      
-      // Redirect based on role
-      router.push(role === "Team Manager" ? "/bidder" : "/auctioneer");
+  // Automatically sign in after signup and route based on returned canonical role
+  const returnedRole = await signIn(email, password);
+  // Prefer the returned canonical role; fallback to the upserted DB role
+  const assignedRole = (returnedRole as string) || (roleData as any)?.[0]?.role || normalizedRole;
+  const ar = (assignedRole || '').toString().trim().toLowerCase();
+  if (ar === 'admin') router.push('/admin');
+  else if (ar === 'auctioneer') router.push('/auctioneer');
+  else router.push('/bidder');
 
     } catch (error) {
       console.error('Signup error:', error);

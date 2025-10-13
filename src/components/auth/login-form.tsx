@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import { useAuth } from '@/lib/auth-context';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 
@@ -26,6 +27,7 @@ export function LoginForm({ onToggleForm }: { onToggleForm: () => void }) {
 
   const { toast } = useToast();
   const router = useRouter();
+  const { signIn } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,39 +40,19 @@ export function LoginForm({ onToggleForm }: { onToggleForm: () => void }) {
         throw new Error('Please fill in all fields');
       }
 
-      // Attempt to sign in
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      if (!data.user) {
-        throw new Error('No user data returned');
-      }
-
-      // Get the user's role from metadata
-      const role = data.user.user_metadata?.role;
-      
+      // Use central auth flow which also queries public.user_roles for role
+      const role = await signIn(email, password);
       toast({
-        title: "Success",
-        description: "Logged in successfully!",
+        title: 'Success',
+        description: 'Logged in successfully! Redirecting...',
       });
 
-      // Redirect based on role
-      if (role === "Auctioneer") {
-        router.push("/auctioneer");
-      } else if (role === "Team Manager") {
-        router.push("/bidder");
-      } else if (role === "Admin") {
-        router.push("/admin");
-      } else {
-        // Default route if role is not set
-        router.push("/bidder");
-      }
+      // Route based on canonical role returned from signIn
+      const r = (role || '').toString().trim().toLowerCase();
+      if (r === 'admin') router.push('/admin');
+      else if (r === 'auctioneer') router.push('/auctioneer');
+      else if (r === 'team manager' || r === 'team_manager' || r === 'manager') router.push('/bidder');
+      else router.push('/');
 
     } catch (error) {
       console.error('Login error:', error);

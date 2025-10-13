@@ -10,6 +10,9 @@ import { players, bids as initialBids } from "@/lib/mock-data";
 import type { Bid, Player } from "@/lib/types";
 import { CheckCircle, Clock, Gavel, Pause, Play, Redo, SkipForward, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useUser } from "@/lib/hooks/use-user";
+import { useAuctionRealtime } from '@/lib/hooks/use-auction-realtime';
+import { useRouter } from "next/navigation";
 
 const getInitialHighestBid = (player: Player): Bid => ({
     id: `B-init-${player.id}`,
@@ -27,6 +30,30 @@ export default function AuctioneerPage() {
   const [timeLeft, setTimeLeft] = useState(30);
   const [auctionStatus, setAuctionStatus] = useState<"running" | "paused" | "ended">("running");
   const { toast } = useToast();
+  const { user } = useUser();
+  const router = useRouter();
+  const { sendUpdate, lastBid, sendBid } = useAuctionRealtime(
+    (payload) => {
+      // no-op for auctioneer updates
+    },
+    (payload) => {
+      // A bidder placed a bid; if it's higher, update local highest bid
+      if (payload?.bid && payload.bid.amount > currentHighestBid.amount) {
+        setCurrentHighestBid(payload.bid);
+        setBids((prev) => [...prev, payload.bid]);
+        toast({ title: 'New bid', description: `New bid of ₹${payload.bid.amount.toLocaleString()} by ${payload.bid.teamName}` });
+      }
+    }
+  );
+
+  useEffect(() => {
+    if (user === null) return;
+    if (user?.role !== 'Auctioneer') {
+      if (user?.role === 'Admin') router.push('/admin');
+      else if (user?.role === 'Team Manager') router.push('/bidder');
+      else router.push('/');
+    }
+  }, [user, router]);
 
   useEffect(() => {
     setCurrentPlayer(players[currentPlayerIndex]);
@@ -34,6 +61,8 @@ export default function AuctioneerPage() {
     setCurrentHighestBid(getInitialHighestBid(players[currentPlayerIndex]));
     setTimeLeft(30);
     setAuctionStatus('running');
+    // Broadcast player change
+    sendUpdate({ currentPlayerIndex, currentPlayer: players[currentPlayerIndex], currentHighestBid: getInitialHighestBid(players[currentPlayerIndex]), timeLeft: 30, auctionStatus: 'running' });
   }, [currentPlayerIndex]);
 
 
@@ -51,6 +80,11 @@ export default function AuctioneerPage() {
       });
     }
   }, [timeLeft, auctionStatus, currentPlayer.name, toast]);
+
+  // Broadcast on important state changes
+  useEffect(() => {
+    sendUpdate({ currentPlayerIndex, currentPlayer, currentHighestBid, timeLeft, auctionStatus });
+  }, [currentPlayerIndex, currentPlayer, currentHighestBid, timeLeft, auctionStatus, sendUpdate]);
 
   const toggleAuctionStatus = () => {
     setAuctionStatus(prevStatus => (prevStatus === 'running' ? 'paused' : 'running'));
@@ -73,6 +107,8 @@ export default function AuctioneerPage() {
         description: `${currentPlayer.name} sold to ${currentHighestBid.teamName} for ₹${currentHighestBid.amount.toLocaleString()}.`,
         className: "bg-green-600 border-green-600 text-white"
     });
+  // Broadcast sold state
+  sendUpdate({ currentPlayerIndex, currentPlayer: { ...currentPlayer, status: 'sold' }, currentHighestBid, auctionStatus: 'ended' });
   };
 
   const handleMarkUnsold = () => {
@@ -83,6 +119,7 @@ export default function AuctioneerPage() {
         description: `${currentPlayer.name} remains unsold.`,
         variant: "destructive"
     });
+    sendUpdate({ currentPlayerIndex, currentPlayer: { ...currentPlayer, status: 'unsold' }, currentHighestBid, auctionStatus: 'ended' });
   };
   
   const handleNextPlayer = () => {

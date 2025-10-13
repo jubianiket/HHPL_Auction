@@ -11,6 +11,9 @@ import { useToast } from "@/hooks/use-toast";
 import { players, teams, bids as initialBids, categories } from "@/lib/mock-data";
 import type { Bid, Player, Team } from "@/lib/types";
 import { Clock, Gavel } from "lucide-react";
+import { useUser } from "@/lib/hooks/use-user";
+import { useRouter } from "next/navigation";
+import { useAuctionRealtime } from '@/lib/hooks/use-auction-realtime';
 
 const currentAuctionPlayer = players[0];
 const myTeam = teams[1];
@@ -22,6 +25,40 @@ export default function BidderPage() {
   const [team, setTeam] = useState<Team>(myTeam);
   const [timeLeft, setTimeLeft] = useState(30);
   const { toast } = useToast();
+  const { user } = useUser();
+  const router = useRouter();
+  const { lastUpdate, lastBid, sendBid } = useAuctionRealtime(
+    (payload) => {
+      if (!payload) return;
+      if (payload.currentPlayerIndex !== undefined) {
+        // sync current player index and info
+        // NOTE: this example uses mock players array; in a real app you'd fetch by id
+      }
+      if (payload.currentHighestBid) {
+        setCurrentHighestBid(payload.currentHighestBid);
+      }
+      if (payload.timeLeft !== undefined) {
+        setTimeLeft(payload.timeLeft);
+      }
+    },
+    (payload) => {
+      if (!payload) return;
+      if (payload.bid) {
+        setBids((prev) => [...prev, payload.bid]);
+        setCurrentHighestBid(payload.bid);
+        toast({ title: 'New bid', description: `New bid of ₹${payload.bid.amount.toLocaleString()} by ${payload.bid.teamName}` });
+      }
+    }
+  );
+
+  useEffect(() => {
+    if (user === null) return;
+    if (user?.role !== 'Team Manager') {
+      if (user?.role === 'Admin') router.push('/admin');
+      else if (user?.role === 'Auctioneer') router.push('/auctioneer');
+      else router.push('/');
+    }
+  }, [user, router]);
 
   const bidIncrement = categories.find(c => c.name === currentAuctionPlayer.category)?.minIncrement ?? 10000;
 
@@ -67,6 +104,8 @@ export default function BidderPage() {
     const newBids = [...bids, newBid];
     setBids(newBids);
     setCurrentHighestBid(newBid);
+    // broadcast the bid to other clients (auctioneer + other bidders)
+    sendBid(newBid);
   };
 
   const timerColor = timeLeft <= 10 ? "text-destructive" : timeLeft <= 20 ? "text-yellow-500" : "text-green-500";
